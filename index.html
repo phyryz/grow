@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Genesis Tree — Bioluminescent Eco-Chain</title>
+  <style>
+    :root {
+      --bg-deep: #04090d;
+      --bg-mid: #071318;
+      --emerald: #10b981;
+      --emerald-bright: #34d399;
+      --teal: #14b8a6;
+      --mint: #a7f3d0;
+      --glass-bg: rgba(7, 19, 24, 0.68);
+      --glass-border: rgba(52, 211, 153, 0.2);
+      --glass-border-hover: rgba(52, 211, 153, 0.45);
+      --text-primary: #e6fff7;
+      --text-muted: rgba(167, 243, 208, 0.62);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 88%, #0a1f24 0%, var(--bg-mid) 42%, var(--bg-deep) 100%);
+      color: var(--text-primary);
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    #scene {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* Subtle atmospheric vignette */
+    .vignette {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(
+        ellipse 85% 85% at 50% 50%,
+        transparent 55%,
+        rgba(2, 6, 9, 0.55) 100%
+      );
+      z-index: 2;
+    }
+
+    /* Minimal glassmorphic corner HUD */
+    .hud {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow:
+        0 8px 32px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(167, 243, 208, 0.08);
+      opacity: 0.78;
+      transition: opacity 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+    }
+
+    .hud:hover {
+      opacity: 1;
+      border-color: var(--glass-border-hover);
+    }
+
+    .hud-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid rgba(52, 211, 153, 0.18);
+      background: rgba(16, 185, 129, 0.1);
+      color: var(--mint);
+      cursor: pointer;
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+    }
+
+    .hud-btn:hover {
+      background: rgba(16, 185, 129, 0.24);
+      border-color: rgba(52, 211, 153, 0.55);
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.3);
+    }
+
+    .hud-btn:active {
+      transform: scale(0.93);
+    }
+
+    .hud-btn svg {
+      width: 14px;
+      height: 14px;
+      fill: currentColor;
+    }
+
+    .hud-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 118px;
+      padding: 0 4px;
+    }
+
+    .hud-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      line-height: 1;
+    }
+
+    .hud-phase {
+      color: var(--emerald-bright);
+      text-transform: uppercase;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--emerald-bright);
+      box-shadow: 0 0 8px var(--emerald-bright);
+      animation: pulseDot 2s ease-in-out infinite;
+    }
+
+    .hud.is-paused .status-dot {
+      background: #94a3b8;
+      box-shadow: none;
+      animation: none;
+    }
+
+    .hud-time {
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(167, 243, 208, 0.12);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--teal), var(--emerald-bright), var(--mint));
+      box-shadow: 0 0 8px rgba(52, 211, 153, 0.65);
+      transition: width 0.08s linear;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
+
+    @media (max-width: 520px) {
+      .hud {
+        right: 12px;
+        bottom: 12px;
+        padding: 7px 10px;
+        gap: 8px;
+      }
+      .hud-meta {
+        min-width: 102px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene" aria-label="Bioluminescent blockchain tree growth animation"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <div class="hud" id="hud" role="region" aria-label="Animation controls">
+    <button class="hud-btn" id="btn-toggle" type="button" title="Pause / Play (Space)" aria-label="Pause animation">
+      <svg id="icon-pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+      <svg id="icon-play" viewBox="0 0 24 24" style="display:none"><path d="M8 5v14l11-7z"/></svg>
+    </button>
+
+    <button class="hud-btn" id="btn-replay" type="button" title="Replay 60s growth (R)" aria-label="Replay animation">
+      <svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg>
+    </button>
+
+    <button class="hud-btn" id="btn-seed" type="button" title="New organic variation (N)" aria-label="Generate new tree variation">
+      <svg viewBox="0 0 24 24"><path d="M10.59 9.17 5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>
+    </button>
+
+    <div class="hud-meta">
+      <div class="hud-row">
+        <span class="hud-phase"><span class="status-dot"></span><span id="phase-label">ROOTING</span></span>
+        <span class="hud-time" id="time-label">00:00 / 01:00</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const TOTAL_GROWTH_MS = 60000;
+      const MAX_DEPTH = 10; // 2^11 - 1 = 2047 branches
+
+      const canvas = document.getElementById("scene");
+      const ctx = canvas.getContext("2d", { alpha: false });
+
+      const hud = document.getElementById("hud");
+      const btnToggle = document.getElementById("btn-toggle");
+      const btnReplay = document.getElementById("btn-replay");
+      const btnSeed = document.getElementById("btn-seed");
+      const iconPause = document.getElementById("icon-pause");
+      const iconPlay = document.getElementById("icon-play");
+      const phaseLabel = document.getElementById("phase-label");
+      const timeLabel = document.getElementById("time-label");
+      const progressFill = document.getElementById("progress-fill");
+
+      // Schedule windows (in ms) for each generation depth 0..10
+      // Total = 60,000 ms; organic per-branch jitter creates cascading splits.
+      const DEPTH_WINDOWS = [
+        [450, 6200],    // 0: Single trunk rises from the ground
+        [6200, 12200],  // 1: First split into 2 main boughs
+        [12200, 18200], // 2: 4 branches
+        [18200, 24200], // 3: 8 branches
+        [24200, 30200], // 4: 16 branches
+        [30200, 36200], // 5: 32 branches
+        [36200, 42200], // 6: 64 branches
+        [42200, 48000], // 7: 128 branches
+        [48000, 53400], // 8: 256 branches
+        [53400, 57400], // 9: 512 branches
+        [57400, 60000], // 10: 1024 canopy tips
+      ];
+
+      let width = 0;
+      let height = 0;
+      let dpr = 1;
+      let groundY = 0;
+
+      let seed = 42091;
+      let isPlaying = true;
+      let growthElapsedMs = 0;
+      let ambientTimeMs = 0;
+      let lastFrameTs = 0;
+
+      let branches = [];
+      let rootBranch = null;
+      let pulses = [];
+      let spores = [];
+      let bgCanvas = null;
+
+      // Pre-rendered glow sprites for fast 60fps Canvas2D compositing
+      let glowSprites = {};
+
+      function createRng(initialSeed) {
+        let s = initialSeed >>> 0;
+        return () => {
+          s += 0x6d2b79f5;
+          let t = Math.imul(s ^ (s >>> 15), 1 | s);
+          t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function clamp(val, min, max) {
+        return Math.max(min, Math.min(max, val));
+      }
+
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      function easeOutCubic(t) {
+        const inv = 1 - t;
+        return 1 - inv * inv * inv;
+      }
+
+      function easeInOutSine(t) {
+        return -(Math.cos(Math.PI * t) - 1) / 2;
+      }
+
+      // Evaluate quadratic Bezier position at parameter t in [0, 1]
+      function evalQuad(p0x, p0y, cx, cy, p1x, p1y, t) {
+        const u = 1 - t;
+        const uu = u * u;
+        const tt = t * t;
+        const twoUT = 2 * u * t;
+        return {
+          x: uu * p0x + twoUT * cx + tt * p1x,
+          y: uu * p0y + twoUT * cy + tt * p1y,
+        };
+      }
+
+      // Evaluate quadratic Bezier tangent at parameter t in [0, 1]
+      function evalQuadTangent(p0x, p0y, cx, cy, p1x, p1y, t) {
+        const u = 1 - t;
+        return {
+          x: 2 * u * (cx - p0x) + 2 * t * (p1x - cx),
+          y: 2 * u * (cy - p0y) + 2 * t * (p1y - cy),
+        };
+      }
+
+      function createGlowSprite(size, stops) {
+        const c = document.createElement("canvas");
+        c.width = size;
+        c.height = size;
+        const gctx = c.getContext("2d");
+        const half = size / 2;
+        const grad = gctx.createRadialGradient(half, half, 0, half, half, half);
+        for (const [offset, color] of stops) {
+          grad.addColorStop(offset, color);
+        }
+        gctx.fillStyle = grad;
+        gctx.fillRect(0, 0, size, size);
+        return c;
+      }
+
+      function initSprites() {
+        glowSprites = {
+          node: createGlowSprite(64, [
+            [0.0, "rgba(209, 250, 229, 0.95)"],
+            [0.18, "rgba(52, 211, 153, 0.72)"],
+            [0.48, "rgba(20, 184, 166, 0.22)"],
+            [1.0, "rgba(16, 185, 129, 0)"],
+          ]),
+          tip: createGlowSprite(48, [
+            [0.0, "rgba(236, 253, 245, 0.92)"],
+            [0.25, "rgba(52, 211, 153, 0.55)"],
+            [0.6, "rgba(16, 185, 129, 0.14)"],
+            [1.0, "rgba(16, 185, 129, 0)"],
+          ]),
+          pulse: createGlowSprite(48, [
+            [0.0, "rgba(255, 255, 255, 1)"],
+            [0.2, "rgba(167, 243, 208, 0.9)"],
+            [0.5, "rgba(45, 212, 191, 0.35)"],
+            [1.0, "rgba(16, 185, 129, 0)"],
+          ]),
+          sporeEmerald: createGlowSprite(32, [
+            [0.0, "rgba(209, 250, 229, 0.95)"],
+            [0.35, "rgba(52, 211, 153, 0.45)"],
+            [1.0, "rgba(16, 185, 129, 0)"],
+          ]),
+          sporeWarm: createGlowSprite(32, [
+            [0.0, "rgba(254, 243, 199, 0.95)"],
+            [0.35, "rgba(251, 191, 36, 0.42)"],
+            [1.0, "rgba(16, 185, 129, 0)"],
+          ]),
+        };
+      }
+
+      // Pre-render static dark-slate atmospheric background + subtle eco-chain horizon grid
+      function buildBackgroundCache() {
+        bgCanvas = document.createElement("canvas");
+        bgCanvas.width = Math.max(1, Math.floor(width * dpr));
+        bgCanvas.height = Math.max(1, Math.floor(height * dpr));
+        const bctx = bgCanvas.getContext("2d");
+        bctx.scale(dpr, dpr);
+
+        // Deep slate sky gradient
+        const sky = bctx.createRadialGradient(
+          width * 0.5,
+          groundY * 0.95,
+          height * 0.02,
+          width * 0.5,
+          height * 0.5,
+          Math.max(width, height) * 0.92
+        );
+        sky.addColorStop(0, "#0b2226");
+        sky.addColorStop(0.38, "#07141a");
+        sky.addColorStop(0.75, "#050c11");
+        sky.addColorStop(1, "#03070a");
+        bctx.fillStyle = sky;
+        bctx.fillRect(0, 0, width, height);
+
+        // Soft canopy ambient nebula behind center
+        const aura = bctx.createRadialGradient(
+          width * 0.5,
+          height * 0.44,
+          10,
+          width * 0.5,
+          height * 0.44,
+          Math.max(width, height) * 0.55
+        );
+        aura.addColorStop(0, "rgba(16, 185, 129, 0.07)");
+        aura.addColorStop(0.5, "rgba(20, 184, 166, 0.03)");
+        aura.addColorStop(1, "rgba(4, 9, 13, 0)");
+        bctx.fillStyle = aura;
+        bctx.fillRect(0, 0, width, height);
+
+        // Subtle perspective grid on ground plane (Eco-Chain digital foundation)
+        bctx.save();
+        bctx.beginPath();
+        bctx.rect(0, groundY, width, height - groundY);
+        bctx.clip();
+
+        const groundGrad = bctx.createLinearGradient(0, groundY, 0, height);
+        groundGrad.addColorStop(0, "rgba(10, 29, 32, 0.72)");
+        groundGrad.addColorStop(1, "rgba(3, 7, 10, 0.98)");
+        bctx.fillStyle = groundGrad;
+        bctx.fillRect(0, groundY, width, height - groundY);
+
+        bctx.strokeStyle = "rgba(45, 212, 191, 0.08)";
+        bctx.lineWidth = 1;
+
+        const centerX = width * 0.5;
+        const rays = 18;
+        for (let i = -rays; i <= rays; i++) {
+          const topX = centerX + i * (width * 0.035);
+          const botX = centerX + i * (width * 0.14);
+          bctx.beginPath();
+          bctx.moveTo(topX, groundY);
+          bctx.lineTo(botX, height);
+          bctx.stroke();
+        }
+
+        const rows = 5;
+        for (let r = 1; r <= rows; r++) {
+          const t = (r / rows) * (r / rows);
+          const y = lerp(groundY, height, t);
+          bctx.beginPath();
+          bctx.moveTo(0, y);
+          bctx.lineTo(width, y);
+          bctx.stroke();
+        }
+        bctx.restore();
+
+        // Crisp glowing horizon line
+        const horizon = bctx.createLinearGradient(0, groundY, width, groundY);
+        horizon.addColorStop(0, "rgba(16, 185, 129, 0)");
+        horizon.addColorStop(0.25, "rgba(20, 184, 166, 0.18)");
+        horizon.addColorStop(0.5, "rgba(52, 211, 153, 0.45)");
+        horizon.addColorStop(0.75, "rgba(20, 184, 166, 0.18)");
+        horizon.addColorStop(1, "rgba(16, 185, 129, 0)");
+        bctx.strokeStyle = horizon;
+        bctx.lineWidth = 1.25;
+        bctx.beginPath();
+        bctx.moveTo(0, groundY);
+        bctx.lineTo(width, groundY);
+        bctx.stroke();
+      }
+
+      // Generate the complete binary tree layout scaled to fill the current screen
+      function generateTree() {
+        const rng = createRng(seed);
+        branches = [];
+
+        groundY = height * 0.90;
+        const minDim = Math.min(width, height);
+        const aspect = width / Math.max(1, height);
+        const horizontalBias = clamp(aspect * 0.85, 0.72, 1.72);
+
+        const trunkLength = height * 0.215;
+        const baseThickness = clamp(minDim * 0.025, 13, 28);
+
+        // Compute balanced length decay so depths 0..10 span from trunk to screen perimeter
+        const targetSpan = Math.hypot(width * 0.48, height * 0.76);
+        const avgBranchLength = (targetSpan - trunkLength) / 6.1;
+
+        function makeBranch(params) {
+          const {
+            depth,
+            x0,
+            y0,
+            angle,
+            length,
+            r0,
+            r1,
+            parent,
+            side,
+          } = params;
+
+          // Compute endpoint with screen-boundary steering so canopy fills the screen cleanly
+          let finalAngle = angle;
+          let finalLen = length;
+
+          const marginX = width * 0.035;
+          const marginTop = height * 0.04;
+          const marginBot = groundY - height * 0.04;
+
+          let x1 = x0 + Math.cos(finalAngle) * finalLen;
+          let y1 = y0 + Math.sin(finalAngle) * finalLen;
+
+          // Gentle boundary reflection / inward steering
+          if (x1 < marginX) {
+            const overshoot = (marginX - x1) / Math.max(1, finalLen);
+            finalAngle += (finalAngle < 0 ? 1 : -1) * clamp(overshoot * 0.75, 0.12, 0.65);
+            finalLen *= 0.9;
+          } else if (x1 > width - marginX) {
+            const overshoot = (x1 - (width - marginX)) / Math.max(1, finalLen);
+            finalAngle -= (finalAngle < 0 ? 1 : -1) * clamp(overshoot * 0.75, 0.12, 0.65);
+            finalLen *= 0.9;
+          }
+
+          if (y1 < marginTop) {
+            // Deflect outward horizontally along the upper canopy dome
+            const dir = x0 < width * 0.5 ? -1 : 1;
+            const targetHoriz = dir < 0 ? -Math.PI + 0.28 : -0.28;
+            finalAngle = lerp(finalAngle, targetHoriz, 0.55);
+            finalLen *= 0.88;
+          } else if (y1 > marginBot) {
+            // Keep lower boughs floating gracefully above ground
+            finalAngle = lerp(finalAngle, x0 < width * 0.5 ? -Math.PI + 0.35 : -0.35, 0.65);
+            finalLen *= 0.85;
+          }
+
+          x1 = clamp(x0 + Math.cos(finalAngle) * finalLen, width * 0.025, width * 0.975);
+          y1 = clamp(y0 + Math.sin(finalAngle) * finalLen, height * 0.035, groundY - height * 0.03);
+          const actualLen = Math.hypot(x1 - x0, y1 - y0);
+          if (actualLen > 4) {
+            finalAngle = Math.atan2(y1 - y0, x1 - x0);
+          }
+
+          // Organic quadratic control point aligned with incoming flow
+          const midX = (x0 + x1) * 0.5;
+          const midY = (y0 + y1) * 0.5;
+          const perpX = -(y1 - y0);
+          const perpY = x1 - x0;
+          const bendAmt = (rng() - 0.5) * (depth === 0 ? 0.16 : 0.26);
+          const pullAlign = depth === 0 ? 0 : 0.14;
+          const cx = midX + perpX * bendAmt + Math.cos(angle) * finalLen * pullAlign * 0.2;
+          const cy = midY + perpY * bendAmt + Math.sin(angle) * finalLen * pullAlign * 0.2;
+
+          // Timing window with natural organic jitter (child never starts before parent ends)
+          const [winStart, winEnd] = DEPTH_WINDOWS[depth];
+          const winDur = winEnd - winStart;
+          const startTime = parent
+            ? parent.endTime + rng() * Math.min(350, winDur * 0.08)
+            : winStart;
+          const endTime = clamp(
+            winEnd - (rng() - 0.35) * winDur * 0.16,
+            startTime + Math.max(600, winDur * 0.45),
+            winEnd
+          );
+
+          const branch = {
+            id: branches.length,
+            depth,
+            side,
+            parent,
+            children: [],
+            x0,
+            y0,
+            cx,
+            cy,
+            x1,
+            y1,
+            angle: finalAngle,
+            length: Math.hypot(x1 - x0, y1 - y0),
+            r0,
+            r1,
+            startTime,
+            endTime,
+            swayPhase: rng() * Math.PI * 2,
+            swayWeight: Math.pow(depth / MAX_DEPTH, 1.75),
+            pulseGlow: 0,
+            isTerminal: depth === MAX_DEPTH,
+            tipSize: lerp(6, 13, rng()),
+          };
+
+          branches.push(branch);
+
+          if (depth < MAX_DEPTH) {
+            // Spread angle widens horizontally on wide screens
+            const baseSpread = lerp(0.56, 0.38, depth / MAX_DEPTH) * lerp(1.0, horizontalBias, 0.45);
+            const asym = (rng() - 0.5) * 0.14;
+
+            // Gentle upward phototropism on deeper branches so canopy stays buoyant
+            const liftPull = depth >= 4 ? -0.06 : 0;
+
+            for (const childSide of [-1, 1]) {
+              const spread = baseSpread * (0.85 + rng() * 0.34);
+              let childAngle = finalAngle + childSide * spread + asym;
+
+              // Nudge angle slightly upward if pointing below horizontal
+              if (Math.sin(childAngle) > 0.18) {
+                childAngle = lerp(childAngle, childAngle < -Math.PI / 2 || childAngle > Math.PI / 2 ? -Math.PI + 0.18 : -0.18, 0.45);
+              }
+              childAngle += liftPull * (childSide === 1 ? 1 : -1) * 0.2;
+
+              // Length scaling across generations
+              let lenFactor;
+              if (depth === 0) {
+                lenFactor = avgBranchLength / Math.max(1, trunkLength) * 1.38;
+              } else {
+                lenFactor = lerp(0.84, 0.72, depth / MAX_DEPTH) * (0.86 + rng() * 0.28);
+              }
+
+              // Slightly boost horizontal expansion on lower/mid boughs on widescreen
+              const horizComponent = Math.abs(Math.cos(childAngle));
+              const screenFillBoost = lerp(1.0, 1.0 + 0.22 * (horizontalBias - 1), horizComponent);
+
+              const childLen = Math.max(12, finalLen * lenFactor * screenFillBoost);
+              const childR0 = r1 * 0.96;
+              const childR1 = Math.max(0.45, childR0 * lerp(0.68, 0.76, depth / MAX_DEPTH));
+
+              const child = makeBranch({
+                depth: depth + 1,
+                x0: x1,
+                y0: y1,
+                angle: childAngle,
+                length: childLen,
+                r0: childR0,
+                r1: childR1,
+                parent: branch,
+                side: childSide,
+              });
+              branch.children.push(child);
+            }
+          }
+
+          return branch;
+        }
+
+        rootBranch = makeBranch({
+          depth: 0,
+          x0: width * 0.5,
+          y0: groundY,
+          angle: -Math.PI / 2 + (rng() - 0.5) * 0.04,
+          length: trunkLength,
+          r0: baseThickness,
+          r1: baseThickness * 0.64,
+          parent: null,
+          side: 0,
+        });
+      }
+
+      // Initialize ambient floating spores
+      function initSpores() {
+        const rng = createRng(seed + 777);
+        const count = clamp(Math.floor((width * height) / 14500), 45, 115);
+        spores = [];
+        for (let i = 0; i < count; i++) {
+          spores.push({
+            x: rng() * width,
+            y: rng() * groundY,
+            vx: (rng() - 0.5) * 12,
+            vy: -(8 + rng() * 18),
+            size: 4 + rng() * 10,
+            alpha: 0.2 + rng() * 0.65,
+            phase: rng() * Math.PI * 2,
+            warm: rng() < 0.22,
+          });
+        }
+      }
+
+      function initPulses() {
+        pulses = [];
+        const maxPulses = 54;
+        for (let i = 0; i < maxPulses; i++) {
+          pulses.push({
+            branch: null,
+            t: 0,
+            speed: 0.55 + Math.random() * 0.65,
+            delay: Math.random() * 2.5,
+            size: 10 + Math.random() * 10,
+          });
+        }
+      }
+
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.max(1, Math.floor(width * dpr));
+        canvas.height = Math.max(1, Math.floor(height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        buildBackgroundCache();
+        generateTree();
+        initSpores();
+
+        // Rebind active pulses safely after tree regeneration
+        for (const p of pulses) {
+          p.branch = null;
+          p.t = 0;
+        }
+      }
+
+      function formatTime(ms) {
+        const sec = Math.min(60, Math.floor(ms / 1000));
+        const m = String(Math.floor(sec / 60)).padStart(2, "0");
+        const s = String(sec % 60).padStart(2, "0");
+        return `${m}:${s}`;
+      }
+
+      function updateHud() {
+        const pct = clamp((growthElapsedMs / TOTAL_GROWTH_MS) * 100, 0, 100);
+        progressFill.style.width = `${pct.toFixed(2)}%`;
+        timeLabel.textContent = `${formatTime(growthElapsedMs)} / 01:00`;
+
+        let phase = "EQUILIBRIUM";
+        if (growthElapsedMs < 6200) phase = "ROOTING";
+        else if (growthElapsedMs < 24200) phase = "BIFURCATING";
+        else if (growthElapsedMs < 48000) phase = "CANOPY";
+        else if (growthElapsedMs < TOTAL_GROWTH_MS) phase = "BLOOMING";
+
+        phaseLabel.textContent = phase;
+      }
+
+      function drawTaperedBranch(b, progress, x0, y0, cx, cy, x1, y1) {
+        const steps = b.depth <= 1 ? 10 : b.depth <= 3 ? 7 : 5;
+
+        const leftPts = [];
+        const rightPts = [];
+        const centerPts = [];
+
+        for (let i = 0; i <= steps; i++) {
+          const t = (i / steps) * progress;
+          const pt = evalQuad(x0, y0, cx, cy, x1, y1, t);
+          const tan = evalQuadTangent(x0, y0, cx, cy, x1, y1, t);
+          const len = Math.hypot(tan.x, tan.y) || 1;
+          const nx = -tan.y / len;
+          const ny = tan.x / len;
+          const r = lerp(b.r0, b.r1, t);
+
+          centerPts.push(pt);
+          leftPts.push({ x: pt.x + nx * r, y: pt.y + ny * r });
+          rightPts.push({ x: pt.x - nx * r, y: pt.y - ny * r });
+        }
+
+        // Outer soft bioluminescent aura
+        ctx.beginPath();
+        ctx.moveTo(centerPts[0].x, centerPts[0].y);
+        for (let i = 1; i < centerPts.length; i++) {
+          ctx.lineTo(centerPts[i].x, centerPts[i].y);
+        }
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.lineWidth = (b.r0 + b.r1) * 1.45;
+        ctx.strokeStyle = `rgba(16, 185, 129, ${0.1 + b.pulseGlow * 0.16})`;
+        ctx.stroke();
+
+        // Main solid tapered branch silhouette
+        ctx.beginPath();
+        ctx.moveTo(leftPts[0].x, leftPts[0].y);
+        for (let i = 1; i < leftPts.length; i++) {
+          ctx.lineTo(leftPts[i].x, leftPts[i].y);
+        }
+        for (let i = rightPts.length - 1; i >= 0; i--) {
+          ctx.lineTo(rightPts[i].x, rightPts[i].y);
+        }
+        ctx.closePath();
+
+        const grad = ctx.createLinearGradient(x0, y0, x1, y1);
+        grad.addColorStop(0, "#0a3f3a");
+        grad.addColorStop(0.55, "#0f6e62");
+        grad.addColorStop(1, "#10b981");
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        // Inner glowing energy vein
+        ctx.beginPath();
+        ctx.moveTo(centerPts[0].x, centerPts[0].y);
+        for (let i = 1; i < centerPts.length; i++) {
+          ctx.lineTo(centerPts[i].x, centerPts[i].y);
+        }
+        ctx.lineWidth = Math.max(0.8, (b.r0 + b.r1) * 0.18);
+        ctx.strokeStyle = `rgba(110, 231, 183, ${0.32 + b.pulseGlow * 0.5})`;
+        ctx.stroke();
+      }
+
+      function drawGroundIgnition(tMs) {
+        const ignitionAlpha = tMs < 4000
+          ? Math.sin(clamp(tMs / 4000, 0, 1) * Math.PI)
+          : 0.22 + 0.08 * Math.sin(ambientTimeMs * 0.002);
+
+        const baseX = width * 0.5;
+        const glowW = clamp(width * 0.22, 120, 320);
+
+        const grad = ctx.createRadialGradient(baseX, groundY, 2, baseX, groundY, glowW);
+        grad.addColorStop(0, `rgba(167, 243, 208, ${0.42 * ignitionAlpha + 0.18})`);
+        grad.addColorStop(0.35, `rgba(16, 185, 129, ${0.22 * ignitionAlpha + 0.08})`);
+        grad.addColorStop(1, "rgba(16, 185, 129, 0)");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(baseX, groundY, glowW, glowW * 0.22, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Subtle root-vein lines under the ground feeding the trunk
+        const rootScale = clamp(tMs / 3500, 0.15, 1);
+        ctx.save();
+        ctx.strokeStyle = `rgba(52, 211, 153, ${0.25 * rootScale})`;
+        ctx.lineWidth = 1.4;
+        for (const dir of [-1, 1]) {
+          ctx.beginPath();
+          ctx.moveTo(baseX, groundY);
+          ctx.quadraticCurveTo(
+            baseX + dir * 32 * rootScale,
+            groundY + 14 * rootScale,
+            baseX + dir * 88 * rootScale,
+            groundY + 28 * rootScale
+          );
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function updateAndDrawPulses(dtSec, swayMap) {
+        if (growthElapsedMs < 1400) return;
+
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+
+        for (const p of pulses) {
+          if (!p.branch) {
+            if (p.delay > 0) {
+              p.delay -= dtSec;
+              continue;
+            }
+            if (rootBranch && growthElapsedMs > rootBranch.startTime + 600) {
+              p.branch = rootBranch;
+              p.t = 0;
+            } else {
+              continue;
+            }
+          }
+
+          const b = p.branch;
+          const bDur = Math.max(1, b.endTime - b.startTime);
+          const bProg = clamp((growthElapsedMs - b.startTime) / bDur, 0, 1);
+          const maxReach = bProg < 1 ? easeOutCubic(bProg) : 1;
+
+          // Speed increases slightly along outer finer branches
+          const speedBoost = 1 + b.depth * 0.11;
+          p.t += dtSec * p.speed * speedBoost;
+
+          if (p.t >= maxReach) {
+            if (bProg >= 1 && b.children.length > 0) {
+              // Pick a child branch that has started growing
+              const grownChildren = b.children.filter(c => growthElapsedMs > c.startTime + 60);
+              if (grownChildren.length > 0) {
+                const next = grownChildren[Math.floor(Math.random() * grownChildren.length)];
+                b.pulseGlow = Math.min(1, b.pulseGlow + 0.55);
+                p.branch = next;
+                p.t = 0;
+              } else {
+                p.branch = null;
+                p.delay = 0.2 + Math.random() * 1.4;
+              }
+            } else {
+              p.branch = null;
+              p.delay = 0.3 + Math.random() * 1.6;
+            }
+            continue;
+          }
+
+          const pSway = b.parent ? swayMap.get(b.parent.id) || { x: 0, y: 0 } : { x: 0, y: 0 };
+          const sway = swayMap.get(b.id) || { x: 0, y: 0 };
+          const pt = evalQuad(
+            b.x0 + pSway.x,
+            b.y0 + pSway.y,
+            b.cx + (pSway.x + sway.x) * 0.5,
+            b.cy + (pSway.y + sway.y) * 0.5,
+            b.x1 + sway.x,
+            b.y1 + sway.y,
+            p.t
+          );
+
+          b.pulseGlow = Math.min(1, b.pulseGlow + dtSec * 1.2);
+
+          const drawSize = p.size * lerp(1.15, 0.55, b.depth / MAX_DEPTH);
+          ctx.globalAlpha = 0.85;
+          ctx.drawImage(glowSprites.pulse, pt.x - drawSize, pt.y - drawSize, drawSize * 2, drawSize * 2);
+        }
+
+        ctx.restore();
+      }
+
+      function updateAndDrawSpores(dtSec) {
+        const canopyMaturity = clamp((growthElapsedMs - 14000) / (TOTAL_GROWTH_MS - 14000), 0.15, 1);
+
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+
+        for (const s of spores) {
+          s.x += (s.vx + Math.sin(ambientTimeMs * 0.001 + s.phase) * 9) * dtSec;
+          s.y += s.vy * dtSec;
+
+          if (s.y < -20) {
+            s.y = groundY - Math.random() * (height * 0.28);
+            s.x = width * 0.1 + Math.random() * (width * 0.8);
+          }
+          if (s.x < -20) s.x = width + 18;
+          if (s.x > width + 20) s.x = -18;
+
+          const shimmer = 0.55 + 0.45 * Math.sin(ambientTimeMs * 0.003 + s.phase);
+          ctx.globalAlpha = s.alpha * shimmer * canopyMaturity;
+          const sprite = s.warm ? glowSprites.sporeWarm : glowSprites.sporeEmerald;
+          ctx.drawImage(sprite, s.x - s.size, s.y - s.size, s.size * 2, s.size * 2);
+        }
+
+        ctx.restore();
+      }
+
+      function renderFrame(dtSec) {
+        // 1. Background
+        ctx.drawImage(bgCanvas, 0, 0, width, height);
+
+        // 2. Ground ignition & root veins
+        drawGroundIgnition(growthElapsedMs);
+
+        // 3. Ambient floating spores (behind/among canopy)
+        updateAndDrawSpores(dtSec);
+
+        // Compute subtle wind sway per branch (accumulated gracefully by depth)
+        const swayMap = new Map();
+        const windBase = Math.sin(ambientTimeMs * 0.0011) * 0.65 + Math.sin(ambientTimeMs * 0.0023) * 0.35;
+        const swayAmp = clamp(Math.min(width, height) * 0.012, 5, 14);
+
+        // 4. Draw branches in generation order (parents before children)
+        const activeTipGlows = [];
+        const activeNodeJoints = [];
+
+        for (let i = 0; i < branches.length; i++) {
+          const b = branches[i];
+          if (growthElapsedMs < b.startTime) continue;
+
+          // Decay pulse highlight smoothly
+          b.pulseGlow = Math.max(0, b.pulseGlow - dtSec * 1.35);
+
+          const rawProg = clamp((growthElapsedMs - b.startTime) / Math.max(1, b.endTime - b.startTime), 0, 1);
+          const progress = rawProg < 1 ? easeOutCubic(rawProg) : 1;
+
+          // Inherit parent's tip sway so joints stay seamlessly connected
+          const pSway = b.parent ? swayMap.get(b.parent.id) || { x: 0, y: 0 } : { x: 0, y: 0 };
+          const localSway =
+            (windBase + Math.sin(ambientTimeMs * 0.0018 + b.swayPhase) * 0.35) *
+            b.swayWeight *
+            swayAmp *
+            progress;
+          const tipSwayX = pSway.x + localSway;
+          const tipSwayY = pSway.y + Math.abs(localSway) * 0.15;
+          swayMap.set(b.id, { x: tipSwayX, y: tipSwayY });
+
+          const sx0 = b.x0 + pSway.x;
+          const sy0 = b.y0 + pSway.y;
+          const scx = b.cx + (pSway.x + tipSwayX) * 0.5;
+          const scy = b.cy + (pSway.y + tipSwayY) * 0.5;
+          const sx1 = b.x1 + tipSwayX;
+          const sy1 = b.y1 + tipSwayY;
+
+          if (b.depth <= 5) {
+            drawTaperedBranch(b, progress, sx0, sy0, scx, scy, sx1, sy1);
+          } else {
+            // Fast, sleek bioluminescent curve for high-density outer canopy (depths 6..10)
+            const endPt = progress < 1
+              ? evalQuad(sx0, sy0, scx, scy, sx1, sy1, progress)
+              : { x: sx1, y: sy1 };
+
+            const subCx = lerp(sx0, scx, progress);
+            const subCy = lerp(sy0, scy, progress);
+
+            ctx.beginPath();
+            ctx.moveTo(sx0, sy0);
+            ctx.quadraticCurveTo(subCx, subCy, endPt.x, endPt.y);
+
+            const tCol = (b.depth - 5) / (MAX_DEPTH - 5);
+            const alpha = lerp(0.86, 0.48, tCol) + b.pulseGlow * 0.25;
+            ctx.lineCap = "round";
+            ctx.lineWidth = Math.max(0.75, (b.r0 + b.r1) * 0.85);
+            ctx.strokeStyle =
+              b.depth >= 9
+                ? `rgba(110, 231, 183, ${clamp(alpha, 0, 1)})`
+                : `rgba(20, 184, 166, ${clamp(alpha, 0, 1)})`;
+            ctx.stroke();
+          }
+
+          // Collect joint / tip glow sprites
+          if (progress >= 1 && b.depth < MAX_DEPTH) {
+            const sinceSplit = growthElapsedMs - b.endTime;
+            activeNodeJoints.push({
+              x: sx1,
+              y: sy1,
+              depth: b.depth,
+              sinceSplit,
+              pulseGlow: b.pulseGlow,
+            });
+          } else if (progress < 1) {
+            // Active growing tip spark
+            const tip = evalQuad(sx0, sy0, scx, scy, sx1, sy1, progress);
+            activeTipGlows.push({
+              x: tip.x,
+              y: tip.y,
+              size: lerp(16, 6, b.depth / MAX_DEPTH),
+              alpha: 0.78,
+            });
+          } else if (b.isTerminal) {
+            // Final canopy bioluminescent leaf-node bloom
+            const breathe = 0.55 + 0.45 * Math.sin(ambientTimeMs * 0.0024 + b.swayPhase);
+            activeTipGlows.push({
+              x: sx1,
+              y: sy1,
+              size: b.tipSize * (0.85 + breathe * 0.25),
+              alpha: (0.28 + 0.32 * breathe) + b.pulseGlow * 0.35,
+            });
+          }
+        }
+
+        // 5. Render glowing node joints & split shockwave rings
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+
+        for (const j of activeNodeJoints) {
+          if (j.depth <= 6) {
+            const size = lerp(16, 5.5, j.depth / 6) * (1 + j.pulseGlow * 0.35);
+            ctx.globalAlpha = lerp(0.85, 0.35, j.depth / 6);
+            ctx.drawImage(glowSprites.node, j.x - size, j.y - size, size * 2, size * 2);
+
+            // Tech hexagon/ring around major Eco-Chain bifurcation joints
+            if (j.depth <= 4) {
+              const ringR = lerp(8, 3.5, j.depth / 4);
+              ctx.globalAlpha = 0.35 + j.pulseGlow * 0.45;
+              ctx.strokeStyle = "#6ee7b7";
+              ctx.lineWidth = 1;
+              ctx.beginPath();
+              ctx.arc(j.x, j.y, ringR, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+          }
+
+          // Brief expanding bifurcation pulse when a branch first splits
+          if (j.sinceSplit >= 0 && j.sinceSplit < 950 && j.depth <= 7) {
+            const k = j.sinceSplit / 950;
+            const ringR = lerp(2, lerp(28, 10, j.depth / 7), easeOutCubic(k));
+            ctx.globalAlpha = (1 - k) * 0.65;
+            ctx.strokeStyle = "#a7f3d0";
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.arc(j.x, j.y, ringR, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+
+        for (const t of activeTipGlows) {
+          ctx.globalAlpha = clamp(t.alpha, 0, 1);
+          ctx.drawImage(glowSprites.tip, t.x - t.size, t.y - t.size, t.size * 2, t.size * 2);
+        }
+
+        ctx.restore();
+
+        // 6. Energy / data packets flowing from root to canopy
+        updateAndDrawPulses(dtSec, swayMap);
+      }
+
+      function tick(ts) {
+        if (!lastFrameTs) lastFrameTs = ts;
+        const rawDtMs = Math.min(50, Math.max(0, ts - lastFrameTs));
+        lastFrameTs = ts;
+
+        if (isPlaying) {
+          growthElapsedMs = Math.min(TOTAL_GROWTH_MS, growthElapsedMs + rawDtMs);
+          ambientTimeMs += rawDtMs;
+        }
+
+        renderFrame(isPlaying ? rawDtMs / 1000 : 0);
+        updateHud();
+
+        requestAnimationFrame(tick);
+      }
+
+      function setPlaying(next) {
+        isPlaying = next;
+        hud.classList.toggle("is-paused", !isPlaying);
+        iconPause.style.display = isPlaying ? "block" : "none";
+        iconPlay.style.display = isPlaying ? "none" : "block";
+        btnToggle.setAttribute("aria-label", isPlaying ? "Pause animation" : "Play animation");
+      }
+
+      function replay() {
+        growthElapsedMs = 0;
+        for (const b of branches) b.pulseGlow = 0;
+        for (const p of pulses) {
+          p.branch = null;
+          p.t = 0;
+        }
+        setPlaying(true);
+      }
+
+      function randomizeSeed() {
+        seed = Math.floor(Math.random() * 900000) + 10000;
+        generateTree();
+        initSpores();
+        replay();
+      }
+
+      btnToggle.addEventListener("click", () => setPlaying(!isPlaying));
+      btnReplay.addEventListener("click", replay);
+      btnSeed.addEventListener("click", randomizeSeed);
+
+      window.addEventListener("keydown", (e) => {
+        if (e.code === "Space") {
+          e.preventDefault();
+          setPlaying(!isPlaying);
+        } else if (e.key === "r" || e.key === "R") {
+          replay();
+        } else if (e.key === "n" || e.key === "N") {
+          randomizeSeed();
+        }
+      });
+
+      window.addEventListener("resize", resize);
+
+      // Boot
+      initSprites();
+      initPulses();
+      resize();
+      updateHud();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
