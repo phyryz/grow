@@ -1,8 +1,8 @@
 {
   "name": "Genesis Tree — Bioluminescent Eco-Chain",
   "short_name": "Grow",
-  "description": "A bioluminescent blockchain tree growth animation.",
-  "id": "./",
+  "description": "A bioluminescent tree growth animation.",
+  "id": "/grow/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
